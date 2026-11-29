@@ -5,10 +5,6 @@
 MediOptima is a decision-support platform that helps healthcare facilities anticipate patient demand, assess service capacity, identify medical supply shortages and make more informed procurement decisions. It connects forecasting, inventory analysis and budget-constrained resource allocation in a single planning workflow.
 
 
-## Problem statement
-
-When healthcare facilities plan patient services and supply purchases without a clear picture of demand, they can struggle to accommodate more patients, run out of essential medical supplies, and spend money on stock they already have enough of. The challenge is to use patient and inventory data to plan capacity and purchase supplies based on actual need.
-
 ## Proposed solution
 
 MediOptima addresses this challenge by connecting projected patient demand with available staffed beds, medical inventory, donor facility surplus and procurement budgets. Instead of treating capacity and purchasing as separate decisions, it evaluates them together and recommends resource plans for human review.
