@@ -1,7 +1,9 @@
 FROM node:22-alpine AS frontend
 WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci --include=dev
 COPY frontend/ ./
-RUN npm install && npm run build
+RUN npm run build
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
