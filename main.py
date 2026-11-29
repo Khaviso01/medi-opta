@@ -1,0 +1,70 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from pathlib import Path
+import csv, math, sqlite3, json
+from datetime import datetime, timezone
+ROOT=Path(__file__).parent
+app=FastAPI(title='MediOptima')
+DB=ROOT/'scenarios.db'
+class Scenario(BaseModel):
+    demand:int=Field(200,ge=0,le=10000)
+    beds:int=Field(40,ge=1,le=10000)
+    days:int=Field(30,ge=1,le=365)
+    los:float=Field(6,gt=0,le=365)
+    improved_los:float=Field(5,gt=0,le=365)
+    occupancy:float=Field(.85,gt=0,le=1)
+    stock:int=Field(200,ge=0)
+    incoming:int=Field(0,ge=0)
+    safety:int=Field(100,ge=0)
+    rate:float=Field(2,ge=0)
+    budget:float=Field(100000,ge=0)
+    redistribute:bool=True
+    transfer_days:int=Field(1,ge=0)
+    supplier_days:int=Field(2,ge=0)
+    proposed:int=Field(300,ge=0)
+
+def analyse(s):
+    capacity=math.floor(s.beds*s.days*s.occupancy/s.los)
+    improved=math.floor(s.beds*s.days*s.occupancy/s.improved_los)
+    consumption=math.ceil(s.demand*s.rate)
+    need=max(0,consumption+s.safety-s.stock-s.incoming)
+    # Conservative timing: incoming stock is assumed available at start; donor surplus is fixed for 30 days only.
+    daily=consumption/s.days
+    donor=max(0,1200-math.ceil(600*s.days/30)-100)
+    transfer=min(need,donor,math.floor(s.budget/5)) if s.redistribute and s.transfer_days<s.days else 0
+    purchase=min(need-transfer,math.floor(max(0,s.budget-transfer*5)/150)) if s.supplier_days<s.days else 0
+    unmet=need-transfer-purchase
+    # Evaluate daily stock trajectory, receipts at start of arrival day.
+    balance=s.stock+s.incoming; early=0
+    for day in range(s.days):
+        if day==s.transfer_days: balance+=transfer
+        if day==s.supplier_days: balance+=purchase
+        balance-=daily
+        if balance<0: early+=-balance; balance=0
+    baseline=need*150
+    cost=transfer*5+purchase*150
+    return dict(capacity=capacity,improved=improved,gap=max(0,s.demand-capacity),improved_gap=max(0,s.demand-improved),beds_required=math.ceil(s.demand*s.los/(s.days*s.occupancy)),consumption=consumption,need=need,donor=donor,transfer=transfer,purchase=purchase,unmet=unmet,early_unmet=round(early,2),baseline=baseline,cost=cost,savings=baseline-cost if unmet==0 and early<1e-6 else None,proposed_excess=max(0,s.proposed-purchase),transfer_cost=transfer*5,purchase_cost=purchase*150)
+@app.post('/api/decision-engine/analyse')
+def run(s:Scenario): return analyse(s)
+@app.post('/api/scenarios')
+def save(s:Scenario):
+    with sqlite3.connect(DB) as c:
+        c.execute('create table if not exists scenarios(id integer primary key, created text, payload text)')
+        cur=c.execute('insert into scenarios(created,payload) values (?,?)',(datetime.now(timezone.utc).isoformat(),json.dumps({'inputs':s.model_dump(),'results':analyse(s)})))
+        return {'id':cur.lastrowid}
+@app.get('/api/scenarios')
+def saved():
+    with sqlite3.connect(DB) as c:
+        c.execute('create table if not exists scenarios(id integer primary key, created text, payload text)')
+        return [dict(id=r[0],created=r[1],**json.loads(r[2])) for r in c.execute('select * from scenarios order by id desc')]
+def read(name):
+    with open(ROOT/'data'/f'{name}.csv',encoding='utf-8-sig') as f:return list(csv.DictReader(f))
+@app.get('/api/benchmark')
+def benchmark():
+    dates={r['date_id']:r for r in read('date')}; countries={r['country_id']:r['country_name'] for r in read('country')}; systems={r['system_id']:r['system_name'] for r in read('health_system')}; rows=read('fact_health_performance'); latest=max(dates,key=lambda k:dates[k]['quarter_start_date']); result=[]
+    for r in rows:
+        if r['date_id']==latest:
+            result.append(dict(system=systems[r['system_id']],country=countries[r['country_id']],icu=float(r['icu_occupancy_pct']),wait=float(r['elective_wait_weeks']),los=float(r['avg_length_of_stay_days']),spend=float(r['health_spend_per_capita_usd'])))
+    return dict(period=dates[latest]['year_quarter'],rows=sorted(result,key=lambda r:-r['icu']),counts={n:len(read(n)) for n in ['country','date','health_system','workforce','fact_health_performance']})
+app.mount('/',StaticFiles(directory=ROOT/'static',html=True),name='static')
