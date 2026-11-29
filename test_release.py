@@ -23,3 +23,13 @@ def test_review_persistence(monkeypatch,tmp_path):
 
 def test_headers():
     assert TestClient(app).get('/healthz').headers['x-content-type-options']=='nosniff'
+
+def test_delete_saved_plan(monkeypatch,tmp_path):
+    monkeypatch.delenv('MEDIOPTIMA_MYSQL_URL',raising=False)
+    monkeypatch.setenv('MEDIOPTIMA_DB_PATH',str(tmp_path/'delete.db'))
+    c=TestClient(app)
+    a=c.post('/api/scenarios',json={}).json()['id']
+    b=c.post('/api/scenarios',json={}).json()['id']
+    assert c.delete(f'/api/scenarios/{a}').json()=={'id':a,'deleted':True}
+    assert [x['id'] for x in TestClient(app).get('/api/scenarios').json()]==[b]
+    assert c.delete(f'/api/scenarios/{a}').status_code==404

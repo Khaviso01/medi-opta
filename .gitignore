@@ -1,26 +1,23 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
-.pytest_cache/
-.venv/
-venv/
 
-# Database
+.venv
+node_modules
+__pycache__
+.pytest_cache
 *.db
-*.db-wal
-*.db-shm
+.env
+.git
+
+static-v2/
+*.db-*
+
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+venv/
+.env.*
 *.sqlite
 *.sqlite3
-
-# Frontend
-node_modules/
 frontend/dist/
-static-v2/
-
-# Environment
-.env
-.env.*
-
-# IDE
+*.zip
 .vscode/

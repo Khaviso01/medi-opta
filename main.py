@@ -86,6 +86,15 @@ def saved():
     with connection() as c:
         c.execute('create table if not exists scenarios(id integer primary key, created text, payload text)')
         return [dict(id=r[0],created=r[1],**json.loads(r[2])) for r in c.execute('select * from scenarios order by id desc')]
+@app.delete('/api/scenarios/{plan_id}')
+def delete_scenario(plan_id: int):
+    with connection() as c:
+        c.execute('create table if not exists scenarios(id integer primary key, created text, payload text)')
+        deleted=c.execute('delete from scenarios where id=?',(plan_id,))
+        if deleted.rowcount == 0:
+            raise HTTPException(404,'Saved plan not found')
+    return {'id':plan_id,'deleted':True}
+
 def read(name):
     with open(ROOT/'data'/f'{name}.csv',encoding='utf-8-sig') as f:return list(csv.DictReader(f))
 @app.get('/api/benchmark')
