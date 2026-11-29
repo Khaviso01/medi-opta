@@ -67,4 +67,27 @@ def benchmark():
         if r['date_id']==latest:
             result.append(dict(system=systems[r['system_id']],country=countries[r['country_id']],icu=float(r['icu_occupancy_pct']),wait=float(r['elective_wait_weeks']),los=float(r['avg_length_of_stay_days']),spend=float(r['health_spend_per_capita_usd'])))
     return dict(period=dates[latest]['year_quarter'],rows=sorted(result,key=lambda r:-r['icu']),counts={n:len(read(n)) for n in ['country','date','health_system','workforce','fact_health_performance']})
-app.mount('/',StaticFiles(directory=ROOT/'static',html=True),name='static')
+from inventory import Plan, defaults, calculate
+@app.get('/api/inventory/defaults')
+def inventory_defaults(): return defaults()
+@app.post('/api/inventory/plan')
+def inventory_plan(plan:Plan):
+    try: return calculate(plan)
+    except ValueError as e: raise HTTPException(422,str(e))
+@app.post('/api/inventory/save')
+def inventory_save(plan:Plan):
+    result=inventory_plan(plan)
+    with sqlite3.connect(DB) as c:
+        c.execute('create table if not exists inventory_plans(id integer primary key, payload text)')
+        cur=c.execute('insert into inventory_plans(payload) values (?)',(json.dumps({'inputs':plan.model_dump(mode='json'),'results':result}),))
+        return {'id':cur.lastrowid}
+@app.get('/api/inventory/saved')
+def inventory_saved():
+    with sqlite3.connect(DB) as c:
+        c.execute('create table if not exists inventory_plans(id integer primary key, payload text)')
+        return [dict(id=r[0],**json.loads(r[1])) for r in c.execute('select * from inventory_plans order by id desc')]
+@app.get('/inventory')
+def inventory_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(ROOT/'static'/'inventory.html')
+app.mount('/',StaticFiles(directory=(ROOT/'static-v2' if (ROOT/'static-v2'/'index.html').exists() else ROOT/'static'),html=True),name='static')

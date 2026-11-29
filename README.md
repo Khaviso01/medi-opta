@@ -1,8 +1,31 @@
-# MediOptima — local competition MVP
-Python 3.10+. Run `python -m pip install -r requirements.txt`, then `python -m uvicorn main:app --host 127.0.0.1 --port 8000` from this directory. Open http://127.0.0.1:8000. API docs: /docs.
+# MediOptima Phase 2 — React frontend migration
 
-Demo: open Decision Engine, run default scenario, change demand or disable redistribution, save/export. Default results: capacity 170 vs 204, initial stock gap 300, transfer 300, purchase 0, estimated net avoided expenditure R43,500. All operational data is fictional. Regional benchmarking reads the five supplied CSVs and does not infer facility inventory from them.
+The original FastAPI decision engine, SQLite persistence, regional CSV data and legacy frontend are retained. The new frontend uses React, TypeScript, Vite, Tailwind CSS, Lucide, Recharts and locally bundled Geist fonts. Styling is custom shadcn-inspired CSS; official shadcn components are not yet integrated.
 
-This local MVP uses FastAPI, SQLite scenario persistence and vanilla HTML/CSS/JS instead of React/shadcn/MySQL to avoid build dependencies. Geist loads from Google Fonts when online, with Arial fallback. No authentication, production deployment, inventory CRUD, validated ML, or real procurement execution. The engine is a simplified single-item deterministic planner; donor inventory and consumption are scenario assumptions, incoming stock is assumed at day zero, and daily consumption is uniform. Savings are withheld if supply requirements are unmet. Not clinically validated. Do not expose publicly or enter identifiable patient data.
+## Windows setup
 
-Run tests: `python -m unittest test_engine.py`.
+In the project root:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+cd frontend
+npm install
+npm run build
+cd ..
+python -m uvicorn main:app --reload
+```
+
+Open http://127.0.0.1:8000. Build before starting the backend (restart it after building). Node 20+ recommended. Internet access is required for initial npm installation. If the React build is absent, FastAPI serves the original Phase 1 interface instead.
+
+For frontend development, run the backend in one terminal and `npm run dev` from frontend in another; open the URL printed by Vite. API calls proxy to port 8000.
+
+## Demo
+Open Decision Engine, change demand, run analysis, inspect comparisons, save or export the scenario. Saved plans can be reopened. Benchmarking uses the supplied regional data separately. Dark mode and sidebar collapse are available. The default fictional scenario calculates 170 vs 204 estimated capacity and R43,500 potential net avoided expenditure.
+
+## Verification and limitations
+`python -m pytest -q`: six existing backend tests passed. npm registry DNS was unavailable in the build environment, so dependencies could not be installed, and TypeScript build/browser testing remain unverified. No compiled React assets or lockfile are included. No official shadcn component migration, authentication, MySQL migration, or multi-item optimisation is claimed. Operational figures are fictional and the single-item engine retains its Phase 1 assumptions. This is not clinically validated software.
+
+## Phase 3: multi-item planning
+Run the backend as before, then open http://127.0.0.1:8000/inventory (works without npm). Rebuild React to add its navigation link. This standalone module uses neutral styling and the same backend. It supports editable fictional item inputs, shared budget, donor surplus, timing checks, saved plans and CSV export. Budget allocation follows item order, not global optimisation. Incoming stock is assumed available at day zero. No real stock movements, purchase orders, batch-level tracking or approvals are implemented. Use a new extracted directory; copy your scenarios.db only after backing it up and stopping the old server.
