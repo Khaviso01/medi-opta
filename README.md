@@ -1,51 +1,191 @@
-# MediOptima Phase 2 — React frontend migration
+# MediOptima
 
-The original FastAPI decision engine, SQLite persistence, regional CSV data and legacy frontend are retained. The new frontend uses React, TypeScript, Vite, Tailwind CSS, Lucide, Recharts and locally bundled Geist fonts. Styling is custom shadcn-inspired CSS; official shadcn components are not yet integrated.
+**Healthcare Resource Intelligence and Optimisation System**
 
-## Windows setup
+MediOptima is a decision-support platform that helps healthcare facilities anticipate patient demand, assess service capacity, identify medical supply shortages and make more informed procurement decisions. It connects forecasting, inventory analysis and budget-constrained resource allocation in a single planning workflow.
 
-In the project root:
+
+## Problem statement
+
+When healthcare facilities plan patient services and supply purchases without a clear picture of demand, they can struggle to accommodate more patients, run out of essential medical supplies, and spend money on stock they already have enough of. The challenge is to use patient and inventory data to plan capacity and purchase supplies based on actual need.
+
+## Proposed solution
+
+MediOptima addresses this challenge by connecting projected patient demand with available staffed beds, medical inventory, donor facility surplus and procurement budgets. Instead of treating capacity and purchasing as separate decisions, it evaluates them together and recommends resource plans for human review.
+
+## Application Preview
+
+<img src="assets/medi-opta-preview.png" alt="medioptima app preview" width="600"/>
+
+The platform has three core objectives:
+
+- **Increase patient capacity:** identify capacity gaps and evaluate operational scenarios that could accommodate more patients.
+- **Improve availability of essential medical supplies:** anticipate shortages, protect safety stock and identify eligible surplus for redistribution.
+- **Reduce unnecessary procurement:** purchase only the remaining requirements where feasible and compare the cost of alternative allocation plans.
+
+## Core innovation: Intelligent Resource Decision Engine
+
+The engine moves beyond descriptive dashboards by translating planning inputs into actionable recommendations. It answers: How many patients can we accommodate? Which supplies will be insufficient? Can surplus stock be redistributed? What should be purchased within the available budget?
+
+```mermaid
+flowchart TD
+    A[Historical admissions and planning inputs] --> B[Demand forecasting]
+    B --> C[Projected patient demand]
+    C --> D[Capacity assessment]
+    C --> E[Medical supply requirements]
+    F[Inventory and donor surplus] --> E
+    E --> G[Resource optimisation]
+    H[Budget and unit costs] --> G
+    D --> I[Decision report]
+    G --> I
+    I --> J[Human review]
+```
+
+Recommendations are advisory: MediOptima does not automatically purchase supplies, execute stock transfers or make clinical decisions.
+
+## Key features
+
+| Module | Functionality |
+| --- | --- |
+| Executive dashboard | Patient demand, capacity gaps, resource indicators and scenario comparisons |
+| Capacity planning | Estimate patient throughput using staffed beds, planning period, occupancy and length of stay |
+| Predictive intelligence | Compare forecasting baselines using historical admissions and rolling validation; explore regional healthcare indicators |
+| Inventory intelligence | Calculate multi-item requirements, usable stock, safety stock, donor surplus and potential timing shortages |
+| Procurement planning | Compare proposed purchases with actual planning requirements, costs and budget limits |
+| Resource optimisation | Maximise covered supply units and minimise allocation cost under a shared budget; compare with the previous allocation approach |
+| Reporting and review | Save and reopen scenarios, export CSV reports, print executive reports and submit plans to a persistent review queue |
+| Regional benchmarking | Explore supplied healthcare performance and workforce datasets separately from facility-level planning |
+
+## Analytical methodology
+
+### Capacity planning
+
+Estimated patient capacity = floor(staffed beds × planning days × target occupancy / average length of stay).
+
+The engine compares this estimate with projected demand and evaluates alternative scenarios. Reduced length of stay is a conditional operational assumption, not a recommendation to discharge patients prematurely.
+
+### Demand forecasting
+
+The forecasting module compares last observation, three-period moving average and six-period moving average models. Rolling-origin one-step mean absolute error (MAE) is used to select the best-performing baseline. Forecasted admissions can inform supply planning. Independent test-set accuracy, multi-step accuracy and uncertainty intervals have not been established.
+
+### Inventory and optimisation
+
+Additional supply requirements are calculated from projected consumption plus safety stock, less usable and incoming stock. Donor surplus is estimated after reserving expected donor consumption and safety stock. The optimiser considers eligible transfer and purchase options under a shared budget, prioritising maximum unit coverage and then minimum cost. It uses equal unit weights and constant unit costs; clinical importance is not weighted and delivery timing is evaluated separately.
+
+## Illustrative impact
+
+The default fictional scenario assumes 200 projected patients, 40 staffed beds, a 30-day planning period and an 85% occupancy target.
+
+| Indicator | Baseline / comparator | Alternative scenario |
+| --- | ---: | ---: |
+| Estimated patient capacity | 170 | 204 |
+| Average length of stay assumption | 6 days | 5 days |
+| Additional supply units covered | 500 required | 500 allocated |
+| Supply allocation expenditure | R46,600 purchase-only | R1,700 redistribution |
+| Potential net avoided expenditure | — | R44,900 |
+
+This represents a conditional 20% increase in estimated capacity and approximately 96.4% lower allocation expenditure in the illustrated comparison. Full unit allocation does not guarantee that every requirement is met on time. All figures are simulated, not observed hospital savings or validated clinical outcomes.
+
+## Data sources
+
+The repository includes the following supplied CSV datasets:
+
+| Dataset | Purpose |
+| --- | --- |
+| `fact_health_performance.csv` | Regional performance indicators, including ICU occupancy, length of stay and elective waiting times |
+| `workforce.csv` | Workforce benchmarking |
+| `health_system.csv` | Healthcare system reference data |
+| `country.csv` | Country reference data |
+| `date.csv` | Reporting period reference data |
+
+Regional indicators are not equivalent to individual hospital admissions or inventory records. Facility-level admissions, inventory, consumption rates, costs and donor stock in the demonstration are fictional, editable planning inputs. Dataset provenance and redistribution permissions should be confirmed before wider distribution.
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, custom CSS, Recharts, Lucide, Geist |
+| Additional module interfaces | HTML, CSS, JavaScript |
+| Backend | Python, FastAPI, Pydantic, Uvicorn |
+| Storage | SQLite by default; optional MySQL via SQLAlchemy and PyMySQL |
+| Analytics | Python forecasting baselines and bounded integer resource allocation |
+| Testing | pytest, HTTPX |
+| Deployment | Docker, Render, GitHub |
+
+## Getting started
+
+Prerequisites: Python 3.12+ (3.12 used in Docker), Node.js 20+ and npm.
+
+From the project root in Windows PowerShell:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python -m pip install pytest httpx
 cd frontend
 npm install
 npm run build
 cd ..
-python -m uvicorn main:app --reload
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000. Build before starting the backend (restart it after building). Node 20+ recommended. Internet access is required for initial npm installation. If the React build is absent, FastAPI serves the original Phase 1 interface instead.
+Open http://127.0.0.1:8000. Keep the server running while using the application. Build the frontend before starting the backend; a legacy interface is available when the React build is absent.
 
-For frontend development, run the backend in one terminal and `npm run dev` from frontend in another; open the URL printed by Vite. API calls proxy to port 8000.
+### Application routes
 
-## Demo
-Open Decision Engine, change demand, run analysis, inspect comparisons, save or export the scenario. Saved plans can be reopened. Benchmarking uses the supplied regional data separately. Dark mode and sidebar collapse are available. The default fictional scenario calculates 170 vs 204 estimated capacity and R43,500 potential net avoided expenditure.
+| Route | Description |
+| --- | --- |
+| `/` | Executive dashboard and Decision Engine |
+| `/inventory` | Inventory and procurement |
+| `/forecast` | Predictive intelligence |
+| `/optimisation` | Resource optimisation |
+| `/reviews` | Submitted resource plans |
+| `/docs` | Interactive API documentation |
+| `/healthz` | Application process health check |
 
-## Verification and limitations
-`python -m pytest -q`: six existing backend tests passed. npm registry DNS was unavailable in the build environment, so dependencies could not be installed, and TypeScript build/browser testing remain unverified. No compiled React assets or lockfile are included. No official shadcn component migration, authentication, MySQL migration, or multi-item optimisation is claimed. Operational figures are fictional and the single-item engine retains its Phase 1 assumptions. This is not clinically validated software.
+### Testing
 
-## Phase 3: multi-item planning
-Run the backend as before, then open http://127.0.0.1:8000/inventory (works without npm). Rebuild React to add its navigation link. This standalone module uses neutral styling and the same backend. It supports editable fictional item inputs, shared budget, donor surplus, timing checks, saved plans and CSV export. Budget allocation follows item order, not global optimisation. Incoming stock is assumed available at day zero. No real stock movements, purchase orders, batch-level tracking or approvals are implemented. Use a new extracted directory; copy your scenarios.db only after backing it up and stopping the old server.
+```powershell
+python -m pytest -v
+```
 
-## Phase 4
-Open `/forecast` for editable monthly admission counts, rolling-origin MAE comparison of three simple baselines, next-period inventory simulation and regional quarterly indicator forecasting. Default admissions are fictional; regional indicators cannot establish hospital admissions. Use matching 30-day periods when applying forecasts to the default inventory plan. No independent test set or uncertainty interval. Procurement allocation remains Phase 3 item-order logic.
+The v1.0 release includes 24 automated backend test cases covering the Decision Engine, inventory, forecasting, optimisation and release/security behaviour. Run the suite after changes; backend tests do not replace browser, deployment or clinical validation.
 
-SQLite remains default. Optional MySQL 8: create a database `medioptima` and a dedicated user with CREATE/SELECT/INSERT privileges, then set PowerShell `$env:MEDIOPTIMA_MYSQL_URL = 'mysql+pymysql://USER:PASSWORD@localhost:3306/medioptima'` (URL-encode credentials). Install requirements and restart. Tables are created on first use; existing SQLite plans are not migrated. MySQL integration is not live-tested. Unset the variable to return to SQLite. Never commit credentials.
+For a local container build:
 
-Run `python -m pytest -v`. Rebuild frontend after replacing files. Standalone forecast page works without React build. Regional data remains CSV-backed.
+```bash
+docker build -t medioptima .
+docker run --rm -p 127.0.0.1:8000:8000 medioptima
+```
 
-## Phase 5
-Open /optimisation for the equal-unit-weight budget optimiser, comparison, print report and pending-review submission. This is a planning demonstration, not clinical prioritisation or an actual approval system. Incoming stock is assumed available on day zero; timing shortages are reported but not optimised. Review submissions persist locally; authentication and approval transitions are not implemented. Existing modules remain available. Run `python -m pytest -v` (20 tests). Rebuild frontend with `npm install` and `npm run build` in frontend. Optional Docker: `docker build -t medioptima .` then `docker run --rm -p 127.0.0.1:8000:8000 medioptima` (container data is ephemeral unless separately persisted). Docker and frontend builds not verified.
+Exclude local `node_modules`, virtual environments, secrets and database files from the Docker build context and Git. Install frontend dependencies inside the Linux build container.
 
-## v1.0 competition release
+| Environment variable | Purpose |
+| --- | --- |
+| `MEDIOPTIMA_DEMO_PASSWORD` | Optional shared demo password; username is `demo` |
+| `MEDIOPTIMA_DB_PATH` | SQLite database file location |
+| `MEDIOPTIMA_MYSQL_URL` | Optional MySQL connection URL; overrides SQLite storage |
 
-Run `python -m pip install -r requirements.txt` and `python -m pip install pytest httpx`, then `python -m pytest -v`. Build the frontend from `frontend` with `npm install` and `npm run build`. Start `python -m uvicorn main:app --host 127.0.0.1 --port 8000` from the root. Review submissions at `/reviews`; health endpoint `/healthz` checks process availability, not database readiness.
+Set secrets through the hosting dashboard, use HTTPS and configure `/healthz` as the health check. The endpoint checks process availability, not database readiness. Free hosting may sleep and ephemeral SQLite storage may be lost; use durable storage if saved plans must survive redeployment. MySQL connectivity has not been live-verified and existing SQLite records are not automatically migrated.
 
-### Hosting on Render
-Push this directory (including Dockerfile and render.yaml) to a GitHub repository. In Render, create a Blueprint from the repository, or create a Docker Web Service with health check `/healthz`. Set MEDIOPTIMA_DEMO_PASSWORD to a strong random password in the hosting dashboard; sign in as `demo` using that password. Use HTTPS only. Never enter patient identifiers or real operational data. This is shared demo access, not role-based clinical authentication. Free hosting may sleep and local SQLite files may disappear on restart or redeploy. For durable storage use a supported paid persistent disk mounted at `/var/data` and set MEDIOPTIMA_DB_PATH=/var/data/scenarios.db, or configure an external MySQL database using MEDIOPTIMA_MYSQL_URL. MySQL connectivity is not verified here. Do not commit secrets or database files. The Docker image builds the React frontend at deployment time. The hosting account and deployment must be authorised by the owner.
+## Project structure
 
-### Competition walkthrough
-Open `/`, show baseline capacity 170 and conditional scenario capacity 204. Open `/forecast`, run the fictional demand forecast, then `/inventory` to show multi-item needs. Open `/optimisation`, run default and constrained budgets, explain equal-unit weighting and timing limitations, submit a plan, print the report and open `/reviews`. Default fictional allocation costs R1,700 compared with R46,600 purchase-only if all needs are met on time. No real savings or clinical outcomes are claimed.
+```text
+medioptima/
+├── frontend/          # React dashboard and frontend build configuration
+├── static/            # Standalone module interfaces and fallback dashboard
+├── data/              # Regional healthcare CSV datasets
+├── main.py            # FastAPI application and core Decision Engine
+├── inventory.py       # Multi-item inventory and procurement calculations
+├── forecasting.py     # Demand and regional forecasting
+├── optimisation.py    # Budget-constrained resource allocation
+├── storage.py         # Database connectivity
+├── test_*.py          # Automated backend tests
+├── requirements.txt   # Python dependencies
+├── Dockerfile         # Container build
+├── render.yaml        # Cloud deployment configuration
+└── README.md
+```
+
+**MediOptima — Better resource planning for better healthcare delivery.**
