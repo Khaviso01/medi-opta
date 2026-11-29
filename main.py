@@ -2,12 +2,39 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pathlib import Path
-import csv, math, sqlite3, json
+import csv, math, sqlite3, json, os, secrets, base64
+from fastapi import Request
+from fastapi.responses import Response
 from datetime import datetime, timezone
 from storage import connection
 ROOT=Path(__file__).parent
 app=FastAPI(title='MediOptima')
 DB=ROOT/'scenarios.db'
+@app.middleware('http')
+async def release_guard(request: Request, call_next):
+    password=os.getenv('MEDIOPTIMA_DEMO_PASSWORD','')
+    if password and request.url.path != '/healthz':
+        expected='Basic '+base64.b64encode(('demo:'+password).encode()).decode()
+        if not secrets.compare_digest(request.headers.get('authorization','').encode(),expected.encode()):
+            return Response(status_code=401,headers={'WWW-Authenticate':'Basic realm="MediOptima demo"','Cache-Control':'no-store'})
+    response=await call_next(request)
+    response.headers['X-Content-Type-Options']='nosniff'
+    response.headers['X-Frame-Options']='DENY'
+    response.headers['Referrer-Policy']='no-referrer'
+    if request.url.path.startswith('/api/') or password: response.headers['Cache-Control']='no-store'
+    return response
+@app.get('/healthz',include_in_schema=False)
+def health():
+    return {'status':'ok','release':'1.0.0'}
+@app.get('/api/release')
+def release():
+    return {'version':'1.0.0','mode':'fictional demonstration','clinical_use':False}
+@app.get('/api/optimisation/reviews')
+def reviews():
+    with connection() as c:
+        c.execute('create table if not exists optimisation_reviews(id integer primary key, payload text)')
+        return [dict(id=r[0],**json.loads(r[1])) for r in c.execute('select * from optimisation_reviews order by id desc')]
+
 class Scenario(BaseModel):
     demand:int=Field(200,ge=0,le=10000)
     beds:int=Field(40,ge=1,le=10000)
@@ -120,4 +147,8 @@ def review(plan:Plan):
 def optimisation_page():
     from fastapi.responses import FileResponse
     return FileResponse(ROOT/'static'/'optimisation.html')
+@app.get('/reviews')
+def review_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(ROOT/'static'/'reviews.html')
 app.mount('/',StaticFiles(directory=(ROOT/'static-v2' if (ROOT/'static-v2'/'index.html').exists() else ROOT/'static'),html=True),name='static')

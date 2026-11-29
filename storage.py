@@ -5,7 +5,9 @@ from contextlib import contextmanager
 def connection():
     url=os.getenv('MEDIOPTIMA_MYSQL_URL')
     if not url:
-        with sqlite3.connect(Path(__file__).parent/'scenarios.db') as c: yield c
+        path=Path(os.getenv('MEDIOPTIMA_DB_PATH',str(Path(__file__).parent/'scenarios.db')))
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with sqlite3.connect(path,timeout=15) as c: yield c
         return
     from sqlalchemy import create_engine
     engine=create_engine(url)

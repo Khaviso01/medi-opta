@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: medioptima
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: MEDIOPTIMA_DEMO_PASSWORD
+        sync: false

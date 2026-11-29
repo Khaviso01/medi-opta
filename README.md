@@ -39,3 +39,13 @@ Run `python -m pytest -v`. Rebuild frontend after replacing files. Standalone fo
 
 ## Phase 5
 Open /optimisation for the equal-unit-weight budget optimiser, comparison, print report and pending-review submission. This is a planning demonstration, not clinical prioritisation or an actual approval system. Incoming stock is assumed available on day zero; timing shortages are reported but not optimised. Review submissions persist locally; authentication and approval transitions are not implemented. Existing modules remain available. Run `python -m pytest -v` (20 tests). Rebuild frontend with `npm install` and `npm run build` in frontend. Optional Docker: `docker build -t medioptima .` then `docker run --rm -p 127.0.0.1:8000:8000 medioptima` (container data is ephemeral unless separately persisted). Docker and frontend builds not verified.
+
+## v1.0 competition release
+
+Run `python -m pip install -r requirements.txt` and `python -m pip install pytest httpx`, then `python -m pytest -v`. Build the frontend from `frontend` with `npm install` and `npm run build`. Start `python -m uvicorn main:app --host 127.0.0.1 --port 8000` from the root. Review submissions at `/reviews`; health endpoint `/healthz` checks process availability, not database readiness.
+
+### Hosting on Render
+Push this directory (including Dockerfile and render.yaml) to a GitHub repository. In Render, create a Blueprint from the repository, or create a Docker Web Service with health check `/healthz`. Set MEDIOPTIMA_DEMO_PASSWORD to a strong random password in the hosting dashboard; sign in as `demo` using that password. Use HTTPS only. Never enter patient identifiers or real operational data. This is shared demo access, not role-based clinical authentication. Free hosting may sleep and local SQLite files may disappear on restart or redeploy. For durable storage use a supported paid persistent disk mounted at `/var/data` and set MEDIOPTIMA_DB_PATH=/var/data/scenarios.db, or configure an external MySQL database using MEDIOPTIMA_MYSQL_URL. MySQL connectivity is not verified here. Do not commit secrets or database files. The Docker image builds the React frontend at deployment time. The hosting account and deployment must be authorised by the owner.
+
+### Competition walkthrough
+Open `/`, show baseline capacity 170 and conditional scenario capacity 204. Open `/forecast`, run the fictional demand forecast, then `/inventory` to show multi-item needs. Open `/optimisation`, run default and constrained budgets, explain equal-unit weighting and timing limitations, submit a plan, print the report and open `/reviews`. Default fictional allocation costs R1,700 compared with R46,600 purchase-only if all needs are met on time. No real savings or clinical outcomes are claimed.
