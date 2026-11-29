@@ -151,4 +151,24 @@ def optimisation_page():
 def review_page():
     from fastapi.responses import FileResponse
     return FileResponse(ROOT/'static'/'reviews.html')
+@app.get('/workspace.js',include_in_schema=False)
+def workspace_script():
+    from fastapi.responses import FileResponse
+    return FileResponse(ROOT/'static'/'workspace.js',media_type='application/javascript')
+@app.get('/workspace.css',include_in_schema=False)
+def workspace_css():
+    import re
+    from fastapi.responses import FileResponse, Response
+    index = ROOT/'static-v2'/'index.html'
+    if index.exists():
+        match = re.search(r'href="(/assets/[^"\s]+\.css)"', index.read_text(encoding='utf-8'))
+        if match:
+            return FileResponse(ROOT/'static-v2'/match.group(1).lstrip('/'),media_type='text/css')
+    return Response((ROOT/'frontend'/'src'/'style.css').read_text(encoding='utf-8').replace("@import 'tailwindcss';",''),media_type='text/css')
+
+@app.get('/workspace-extra.css',include_in_schema=False)
+def workspace_extra_css():
+    from fastapi.responses import FileResponse
+    return FileResponse(ROOT/'static'/'workspace-extra.css',media_type='text/css')
+
 app.mount('/',StaticFiles(directory=(ROOT/'static-v2' if (ROOT/'static-v2'/'index.html').exists() else ROOT/'static'),html=True),name='static')

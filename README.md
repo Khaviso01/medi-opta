@@ -2,16 +2,15 @@
 
 **Healthcare Resource Intelligence and Optimisation System**
 
-MediOptima is a decision-support platform that helps healthcare facilities anticipate patient demand, assess service capacity, identify medical supply shortages and make more informed procurement decisions. It connects forecasting, inventory analysis and budget-constrained resource allocation in a single planning workflow.
+*Turning healthcare data into actionable resource planning decisions.*
 
+MediOptima is a web-based decision-support platform that helps healthcare facilities anticipate patient demand, assess service capacity, identify medical supply shortages and make more informed procurement decisions. It connects forecasting, inventory analysis and budget-constrained resource allocation in a single planning workflow.
+
+**Release:** v1.0 — Competition MVP | **Deployment:** Render (deployed)
 
 ## Proposed solution
 
 MediOptima addresses this challenge by connecting projected patient demand with available staffed beds, medical inventory, donor facility surplus and procurement budgets. Instead of treating capacity and purchasing as separate decisions, it evaluates them together and recommends resource plans for human review.
-
-## Application Preview
-
-<img src="assets/medi-opta-preview.png" alt="medioptima app preview" width="600"/>
 
 The platform has three core objectives:
 
@@ -148,6 +147,10 @@ python -m pytest -v
 
 The v1.0 release includes 24 automated backend test cases covering the Decision Engine, inventory, forecasting, optimisation and release/security behaviour. Run the suite after changes; backend tests do not replace browser, deployment or clinical validation.
 
+## Deployment
+
+MediOptima has been deployed to Render using Docker. The frontend and backend are served from a single application domain. The repository includes a Dockerfile and Render configuration.
+
 For a local container build:
 
 ```bash
@@ -183,5 +186,13 @@ medioptima/
 ├── render.yaml        # Cloud deployment configuration
 └── README.md
 ```
+
+## Limitations and future development
+
+MediOptima is a competition MVP, not a clinically validated or production-certified healthcare system. It should not be used with patient identifiers or confidential operational data. Shared demo authentication is not role-based access control; review submissions are not authenticated approval or rejection workflows. The dashboard uses React, while several modules retain standalone HTML interfaces.
+
+Future development will focus on clinical priority-aware optimisation, delivery-time constraints, stronger forecasting validation, unified React components, role-based approval workflows, durable production storage and pilot evaluation with authorised healthcare partners.
+
+---
 
 **MediOptima — Better resource planning for better healthcare delivery.**

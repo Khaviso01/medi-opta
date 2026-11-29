@@ -1,7 +1,7 @@
 FROM node:22-alpine AS frontend
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
-RUN npm ci --include=dev
+RUN if [ -f package-lock.json ]; then npm ci --include=dev; else npm install --include=dev; fi
 COPY frontend/ ./
 RUN npm run build
 FROM python:3.12-slim
