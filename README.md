@@ -29,3 +29,10 @@ Open Decision Engine, change demand, run analysis, inspect comparisons, save or 
 
 ## Phase 3: multi-item planning
 Run the backend as before, then open http://127.0.0.1:8000/inventory (works without npm). Rebuild React to add its navigation link. This standalone module uses neutral styling and the same backend. It supports editable fictional item inputs, shared budget, donor surplus, timing checks, saved plans and CSV export. Budget allocation follows item order, not global optimisation. Incoming stock is assumed available at day zero. No real stock movements, purchase orders, batch-level tracking or approvals are implemented. Use a new extracted directory; copy your scenarios.db only after backing it up and stopping the old server.
+
+## Phase 4
+Open `/forecast` for editable monthly admission counts, rolling-origin MAE comparison of three simple baselines, next-period inventory simulation and regional quarterly indicator forecasting. Default admissions are fictional; regional indicators cannot establish hospital admissions. Use matching 30-day periods when applying forecasts to the default inventory plan. No independent test set or uncertainty interval. Procurement allocation remains Phase 3 item-order logic.
+
+SQLite remains default. Optional MySQL 8: create a database `medioptima` and a dedicated user with CREATE/SELECT/INSERT privileges, then set PowerShell `$env:MEDIOPTIMA_MYSQL_URL = 'mysql+pymysql://USER:PASSWORD@localhost:3306/medioptima'` (URL-encode credentials). Install requirements and restart. Tables are created on first use; existing SQLite plans are not migrated. MySQL integration is not live-tested. Unset the variable to return to SQLite. Never commit credentials.
+
+Run `python -m pytest -v`. Rebuild frontend after replacing files. Standalone forecast page works without React build. Regional data remains CSV-backed.

@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from pathlib import Path
 import csv, math, sqlite3, json
 from datetime import datetime, timezone
+from storage import connection
 ROOT=Path(__file__).parent
 app=FastAPI(title='MediOptima')
 DB=ROOT/'scenarios.db'
@@ -49,13 +50,13 @@ def analyse(s):
 def run(s:Scenario): return analyse(s)
 @app.post('/api/scenarios')
 def save(s:Scenario):
-    with sqlite3.connect(DB) as c:
+    with connection() as c:
         c.execute('create table if not exists scenarios(id integer primary key, created text, payload text)')
         cur=c.execute('insert into scenarios(created,payload) values (?,?)',(datetime.now(timezone.utc).isoformat(),json.dumps({'inputs':s.model_dump(),'results':analyse(s)})))
         return {'id':cur.lastrowid}
 @app.get('/api/scenarios')
 def saved():
-    with sqlite3.connect(DB) as c:
+    with connection() as c:
         c.execute('create table if not exists scenarios(id integer primary key, created text, payload text)')
         return [dict(id=r[0],created=r[1],**json.loads(r[2])) for r in c.execute('select * from scenarios order by id desc')]
 def read(name):
@@ -77,17 +78,30 @@ def inventory_plan(plan:Plan):
 @app.post('/api/inventory/save')
 def inventory_save(plan:Plan):
     result=inventory_plan(plan)
-    with sqlite3.connect(DB) as c:
+    with connection() as c:
         c.execute('create table if not exists inventory_plans(id integer primary key, payload text)')
         cur=c.execute('insert into inventory_plans(payload) values (?)',(json.dumps({'inputs':plan.model_dump(mode='json'),'results':result}),))
         return {'id':cur.lastrowid}
 @app.get('/api/inventory/saved')
 def inventory_saved():
-    with sqlite3.connect(DB) as c:
+    with connection() as c:
         c.execute('create table if not exists inventory_plans(id integer primary key, payload text)')
         return [dict(id=r[0],**json.loads(r[1])) for r in c.execute('select * from inventory_plans order by id desc')]
 @app.get('/inventory')
 def inventory_page():
     from fastapi.responses import FileResponse
     return FileResponse(ROOT/'static'/'inventory.html')
+from forecasting import ForecastInput, forecast, regional
+@app.post('/api/forecast/demand')
+def demand_forecast(data:ForecastInput):
+    try:return forecast(data.history,data.horizon)
+    except ValueError as e:raise HTTPException(422,str(e))
+@app.get('/api/forecast/regional/{system_id}')
+def regional_forecast(system_id:int,metric:str='icu_occupancy_pct'):
+    try:return regional(system_id,metric)
+    except ValueError as e:raise HTTPException(422,str(e))
+@app.get('/forecast')
+def forecast_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(ROOT/'static'/'forecast.html')
 app.mount('/',StaticFiles(directory=(ROOT/'static-v2' if (ROOT/'static-v2'/'index.html').exists() else ROOT/'static'),html=True),name='static')
