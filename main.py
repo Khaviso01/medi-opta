@@ -104,4 +104,20 @@ def regional_forecast(system_id:int,metric:str='icu_occupancy_pct'):
 def forecast_page():
     from fastapi.responses import FileResponse
     return FileResponse(ROOT/'static'/'forecast.html')
+from optimisation import optimise
+@app.post('/api/optimisation')
+def optimisation(plan:Plan):
+    try:return optimise(plan)
+    except ValueError as e:raise HTTPException(422,str(e))
+@app.post('/api/optimisation/review')
+def review(plan:Plan):
+    result=optimisation(plan)
+    with connection() as c:
+        c.execute('create table if not exists optimisation_reviews(id integer primary key, payload text)')
+        cur=c.execute('insert into optimisation_reviews(payload) values (?)',(json.dumps({'inputs':plan.model_dump(mode='json'),'results':result,'status':'pending review'}),))
+        return {'id':cur.lastrowid,'status':'pending review'}
+@app.get('/optimisation')
+def optimisation_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(ROOT/'static'/'optimisation.html')
 app.mount('/',StaticFiles(directory=(ROOT/'static-v2' if (ROOT/'static-v2'/'index.html').exists() else ROOT/'static'),html=True),name='static')

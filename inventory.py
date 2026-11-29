@@ -23,7 +23,7 @@ class Plan(BaseModel):
     los:float=Field(6,gt=0)
     improved_los:float=Field(5,gt=0)
     occupancy:float=Field(.85,gt=0,le=1)
-    budget:Decimal=Field(100000,ge=0,decimal_places=2)
+    budget:Decimal=Field(Decimal("100000"),ge=0,decimal_places=2)
     redistribute:bool=True
     items:list[Item]=Field(min_length=1,max_length=100)
 def defaults():
