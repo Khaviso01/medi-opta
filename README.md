@@ -2,11 +2,11 @@
 
 **Healthcare Resource Intelligence and Optimisation System**
 
-*Turning healthcare data into actionable resource planning decisions.*
-
 MediOptima is a web-based decision-support platform that helps healthcare facilities anticipate patient demand, assess service capacity, identify medical supply shortages and make more informed procurement decisions. It connects forecasting, inventory analysis and budget-constrained resource allocation in a single planning workflow.
 
-**Release:** v1.0 — Competition MVP | **Deployment:** Render (deployed)
+## Application Preview
+
+<img src="assets/medi-opta-preview.png" alt="medioptima app preview" width="600"/>
 
 ## Problem statement
 
