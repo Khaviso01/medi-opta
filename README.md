@@ -6,7 +6,7 @@ MediOptima is a web-based decision-support platform that helps healthcare facili
 
 ## Application Preview
 
-<img src="assets/medi-opta-preview.png" alt="medioptima app preview" width="600"/>
+<img src="assets/medi-optima-preview.png" alt="medioptima app preview" width="600"/>
 
 ## Problem statement
 
