@@ -1,7 +1,7 @@
 from inventory import defaults,calculate
 
 def test_default():
- r=calculate(defaults()); assert r['capacity']==170 and r['improved']==204; assert r['items'][0]['transfer']==300 and r['items'][0]['savings']==43500
+ r=calculate(defaults()); assert r['capacity']==170 and r['improved']==204; assert r['items'][0]['transfer']==300 and r['items'][0]['savings']==2505
 
 def test_budget():
  p=defaults();p.budget=0;r=calculate(p);assert r['savings'] is None and r['items'][0]['unmet']==300

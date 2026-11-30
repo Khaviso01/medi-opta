@@ -46,7 +46,7 @@ class Scenario(BaseModel):
     incoming:int=Field(0,ge=0)
     safety:int=Field(100,ge=0)
     rate:float=Field(2,ge=0)
-    budget:float=Field(100000,ge=0)
+    budget:float=Field(5760.70,ge=0)
     redistribute:bool=True
     transfer_days:int=Field(1,ge=0)
     supplier_days:int=Field(2,ge=0)
@@ -60,8 +60,8 @@ def analyse(s):
     # Conservative timing: incoming stock is assumed available at start; donor surplus is fixed for 30 days only.
     daily=consumption/s.days
     donor=max(0,1200-math.ceil(600*s.days/30)-100)
-    transfer=min(need,donor,math.floor(s.budget/5)) if s.redistribute and s.transfer_days<s.days else 0
-    purchase=min(need-transfer,math.floor(max(0,s.budget-transfer*5)/150)) if s.supplier_days<s.days else 0
+    transfer=min(need,donor,math.floor(s.budget/.29)) if s.redistribute and s.transfer_days<s.days else 0
+    purchase=min(need-transfer,math.floor(max(0,s.budget-transfer*.29)/8.64)) if s.supplier_days<s.days else 0
     unmet=need-transfer-purchase
     # Evaluate daily stock trajectory, receipts at start of arrival day.
     balance=s.stock+s.incoming; early=0
@@ -70,9 +70,9 @@ def analyse(s):
         if day==s.supplier_days: balance+=purchase
         balance-=daily
         if balance<0: early+=-balance; balance=0
-    baseline=need*150
-    cost=transfer*5+purchase*150
-    return dict(capacity=capacity,improved=improved,gap=max(0,s.demand-capacity),improved_gap=max(0,s.demand-improved),beds_required=math.ceil(s.demand*s.los/(s.days*s.occupancy)),consumption=consumption,need=need,donor=donor,transfer=transfer,purchase=purchase,unmet=unmet,early_unmet=round(early,2),baseline=baseline,cost=cost,savings=baseline-cost if unmet==0 and early<1e-6 else None,proposed_excess=max(0,s.proposed-purchase),transfer_cost=transfer*5,purchase_cost=purchase*150)
+    baseline=round(need*8.64,2)
+    cost=round(transfer*.29+purchase*8.64,2)
+    return dict(capacity=capacity,improved=improved,gap=max(0,s.demand-capacity),improved_gap=max(0,s.demand-improved),beds_required=math.ceil(s.demand*s.los/(s.days*s.occupancy)),consumption=consumption,need=need,donor=donor,transfer=transfer,purchase=purchase,unmet=unmet,early_unmet=round(early,2),baseline=baseline,cost=cost,savings=round(baseline-cost,2) if unmet==0 and early<1e-6 else None,proposed_excess=max(0,s.proposed-purchase),transfer_cost=round(transfer*.29,2),purchase_cost=round(purchase*8.64,2))
 @app.post('/api/decision-engine/analyse')
 def run(s:Scenario): return analyse(s)
 @app.post('/api/scenarios')

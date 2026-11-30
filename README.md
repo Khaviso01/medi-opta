@@ -77,8 +77,8 @@ The default fictional scenario assumes 200 projected patients, 40 staffed beds, 
 | Estimated patient capacity | 170 | 204 |
 | Average length of stay assumption | 6 days | 5 days |
 | Additional supply units covered | 500 required | 500 allocated |
-| Supply allocation expenditure | R46,600 purchase-only | R1,700 redistribution |
-| Potential net avoided expenditure | — | R44,900 |
+| Supply allocation expenditure | $2,684.00 purchase-only | $99.00 redistribution |
+| Potential net avoided expenditure | — | $2,585.00 |
 
 This represents a conditional 20% increase in estimated capacity and approximately 96.4% lower allocation expenditure in the illustrated comparison. Full unit allocation does not guarantee that every requirement is met on time. All figures are simulated, not observed hospital savings or validated clinical outcomes.
 
@@ -197,3 +197,11 @@ Future development will focus on clinical priority-aware optimisation, delivery-
 ---
 
 **MediOptima — Better resource planning for better healthcare delivery.**
+
+### Currency
+All planning amounts are fictional USD-denominated values. Existing numeric amounts are retained without exchange-rate conversion. Previously saved demonstration amounts are interpreted as USD; do not use this change to relabel real ZAR financial records.
+
+### Currency conversion
+Original ZAR demonstration prices converted at 0.057607 USD per ZAR (2026-11-30), rounded per unit to US cents before calculation. Existing saved records and browser drafts require explicit migration; do not interpret their old amounts as USD. Benchmark USD data unchanged.
+
+For a backed-up database containing only legacy ZAR records, stop the app and run `python migrate_currency.py --confirm-legacy-zar` before starting the new version. Historical snapshots are converted field by field; new calculations use rounded unit prices. Browser financial drafts are isolated under new USD keys; theme and navigation settings remain.

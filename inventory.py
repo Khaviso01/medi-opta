@@ -23,11 +23,11 @@ class Plan(BaseModel):
     los:float=Field(6,gt=0)
     improved_los:float=Field(5,gt=0)
     occupancy:float=Field(.85,gt=0,le=1)
-    budget:Decimal=Field(Decimal("100000"),ge=0,decimal_places=2)
+    budget:Decimal=Field(Decimal("5760.70"),ge=0,decimal_places=2)
     redistribute:bool=True
     items:list[Item]=Field(min_length=1,max_length=100)
 def defaults():
-    return Plan(items=[Item(name=n,stock=s,excluded=e,safety=ss,rate=r,donor=d,donor_daily=dr,donor_safety=ds,price=p,transfer_price=t,proposed=q) for n,s,e,ss,r,d,dr,ds,p,t,q in [('Sterile dressing kits',200,0,100,2,1200,20,100,150,5,300),('Examination glove pairs',900,100,200,4,2000,30,300,8,1,400),('IV administration sets',150,0,50,.5,300,5,50,35,3,100)]])
+    return Plan(items=[Item(name=n,stock=s,excluded=e,safety=ss,rate=r,donor=d,donor_daily=dr,donor_safety=ds,price=Decimal(str(p)),transfer_price=Decimal(str(t)),proposed=q) for n,s,e,ss,r,d,dr,ds,p,t,q in [('Sterile dressing kits',200,0,100,2,1200,20,100,8.64,.29,300),('Examination glove pairs',900,100,200,4,2000,30,300,.46,.06,400),('IV administration sets',150,0,50,.5,300,5,50,2.02,.17,100)]])
 def calculate(plan):
     remaining=plan.budget; rows=[]
     for i in plan.items:
